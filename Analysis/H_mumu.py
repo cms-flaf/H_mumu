@@ -164,6 +164,7 @@ def GetWeight(
     enable_ID,
     enable_trigger,
     weight_base_name="weight_base",
+    use_piecewise_muon_sf=False,
 ):
     weights_to_apply = [
         weight_base_name,
@@ -179,14 +180,24 @@ def GetWeight(
 
     trg_weights_dict = {"muMu": ["weight_TrgSF_singleMu_IsoMu24Central"]}
 
-    ID_weights_dict = {
-        "muMu": [
-            f"weight_mu1_MuonID_SF_{muID_WP_for_SF}ID_TrkCentral",
-            f"weight_mu1_MuonID_SF_{muIso_WP_for_SF}PFIso_{muID_WP_for_SF}IDCentral",
-            f"weight_mu2_MuonID_SF_{muID_WP_for_SF}ID_TrkCentral",
-            f"weight_mu2_MuonID_SF_{muIso_WP_for_SF}PFIso_{muID_WP_for_SF}IDCentral",
-        ]
-    }
+    if use_piecewise_muon_sf:
+        ID_weights_dict = {
+            "muMu": [
+                "weight_mu1_MuonID_SF_selectedID_Central",
+                "weight_mu1_MuonID_SF_selectedIso_Central",
+                "weight_mu2_MuonID_SF_selectedID_Central",
+                "weight_mu2_MuonID_SF_selectedIso_Central",
+            ]
+        }
+    else:
+        ID_weights_dict = {
+            "muMu": [
+                f"weight_mu1_MuonID_SF_{muID_WP_for_SF}ID_TrkCentral",
+                f"weight_mu1_MuonID_SF_{muIso_WP_for_SF}PFIso_{muID_WP_for_SF}IDCentral",
+                f"weight_mu2_MuonID_SF_{muID_WP_for_SF}ID_TrkCentral",
+                f"weight_mu2_MuonID_SF_{muIso_WP_for_SF}PFIso_{muID_WP_for_SF}IDCentral",
+            ]
+        }
 
     # should be moved to config
     if enable_ID:

@@ -37,10 +37,9 @@ def GetDfw(df, setup, dataset_name, *, corrections):
         {}
     )  # here go the customisations for each analysis eventually extrcting stuff from the global params
     kwargset["isData"] = global_params["process_group"] == "data"
-    kwargset["wantTriggerSFErrors"] = (
-        global_params.get("compute_rel_weights", False)
-        and "trigger" in corrections.to_apply.keys()
-    )
+    kwargset["wantTriggerSFErrors"] = global_params.get(
+        "compute_rel_weights", False
+    ) and "trigger" in global_params.get("corrections", {})
     print(kwargset["wantTriggerSFErrors"])
     kwargset["colToSave"] = []
     dfw = analysis.DataFrameBuilderForHistograms(
@@ -121,10 +120,45 @@ def DefineWeightForHistograms(
     process_group = global_params["process_group"]
     process_name = global_params["process_name"]
     isCentral = uncName == "Central"
-    muID_WP_for_SF = global_params.get("muIDWP", "Loose")
-    muIso_WP_for_SF = global_params.get("muIsoWP", "Medium")
-    enable_trigger = "trigger" in corrections.to_apply.keys()
-    enable_ID = "mu" in corrections.to_apply.keys()
+    muID_WP_for_SF = global_params.get("muIDWP", "Medium")
+    muIso_WP_for_SF = global_params.get("muIsoWP", "Loose")
+    all_corr_cfg = global_params.get("corrections", {})
+    enable_trigger = "trigger" in all_corr_cfg
+    enable_ID = "mu" in all_corr_cfg
+    use_piecewise_muon_sf = global_params.get("use_piecewise_muon_sf", False)
+    pt_col = global_params.get("mu_pt_for_selection", "pt")
+    if not isData and enable_ID and use_piecewise_muon_sf:
+        cols = set(dfw.df.GetColumnNames())
+        for leg in ("mu1", "mu2"):
+            id_col = f"weight_{leg}_MuonID_SF_selectedID_Central"
+            iso_col = f"weight_{leg}_MuonID_SF_selectedIso_Central"
+            if id_col not in cols:
+                dfw.df = dfw.df.Define(
+                    id_col,
+                    f"({leg}_{pt_col} < 30.f ? weight_{leg}_MuonID_SF_TightID_TrkCentral : weight_{leg}_MuonID_SF_{muID_WP_for_SF}ID_TrkCentral)",
+                )
+            if iso_col not in cols:
+                dfw.df = dfw.df.Define(
+                    iso_col,
+                    f"({leg}_{pt_col} < 30.f ? weight_{leg}_MuonID_SF_TightPFIso_TightIDCentral : weight_{leg}_MuonID_SF_{muIso_WP_for_SF}PFIso_{muID_WP_for_SF}IDCentral)",
+                )
+            if df_is_central and global_params.get(
+                "compute_rel_weights",
+                global_params.get("compute_unc_histograms", False),
+            ):
+                for scale in ("Up", "Down"):
+                    id_rel = f"weight_{leg}_MuonID_SF_selectedID_{scale}_rel"
+                    iso_rel = f"weight_{leg}_MuonID_SF_selectedIso_{scale}_rel"
+                    if id_rel not in cols:
+                        dfw.df = dfw.df.Define(
+                            id_rel,
+                            f"({leg}_{pt_col} < 30.f ? weight_{leg}_MuonID_SF_TightID_Trk{scale}_rel : weight_{leg}_MuonID_SF_{muID_WP_for_SF}ID_Trk{scale}_rel)",
+                        )
+                    if iso_rel not in cols:
+                        dfw.df = dfw.df.Define(
+                            iso_rel,
+                            f"({leg}_{pt_col} < 30.f ? weight_{leg}_MuonID_SF_TightPFIso_TightID{scale}_rel : weight_{leg}_MuonID_SF_{muIso_WP_for_SF}PFIso_{muID_WP_for_SF}ID{scale}_rel)",
+                        )
     total_weight_expression = (
         analysis.GetWeight(
             "muMu",
@@ -134,10 +168,11 @@ def DefineWeightForHistograms(
             enable_trigger=enable_trigger,
             enable_ID=enable_ID,
             weight_base_name=global_params.get("weight_base_branch", "weight_base"),
+            use_piecewise_muon_sf=use_piecewise_muon_sf,
         )
         if process_group != "data"
         else "1"
-    )  # are we sure?
+    )
     # print(f"the total weight expression is {total_weight_expression}")
     weight_name = "final_weight"
     if weight_name not in dfw.df.GetColumnNames():

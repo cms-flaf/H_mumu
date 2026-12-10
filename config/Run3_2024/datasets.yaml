@@ -71,69 +71,79 @@ WmWmJJ_EWK:
 
 ### Higgs samples ###
 GluGluHto2Mu:
-  crossSection: GluGluHto2Mu
+  crossSection: GluGluHto2Mu_MH125
   generator: powheg
   nanoAOD:
     v15: /GluGluH-Hto2Mu_Par-M-125_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM
+GluGluHto2Mu_ext1:
+  crossSection: GluGluHto2Mu_MH125
+  generator: powheg
+  nanoAOD:
+    v15: /GluGluH-Hto2Mu_Par-M-125_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2_ext1-v2/NANOAODSIM
 GluGluHto2Mu_MiNNLO: # currently missing
-  crossSection: GluGluHto2Mu
+  crossSection: GluGluHto2Mu_MH125
   generator: powheg
   miniAOD:
   nanoAOD:
     v15:
 VBFHto2Mu_M125_powheg:
-  crossSection: VBFHto2Mu
+  crossSection: VBFHto2Mu_MH125
   generator: powheg
   nanoAOD:
     v15: /VBFH-Hto2Mu_Par-M-125_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM
+VBFHto2Mu_M125_powheg_ext1:
+  crossSection: VBFHto2Mu_MH125
+  generator: powheg
+  nanoAOD:
+    v15: /VBFH-Hto2Mu_Par-M-125_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2_ext1-v2/NANOAODSIM
 VBFHto2Mu_m125_powheg:
-  crossSection: VBFHto2Mu
+  crossSection: VBFHto2Mu_MH125
   generator: powheg
   nanoAOD:
     v15: /VBFH-Hto2Mu_Par-M-125_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM
 VBFHto2Mu_m125_tuneCP5Up_amcatnlo:
-  crossSection: VBFHto2Mu
+  crossSection: VBFHto2Mu_MH125
   generator: amcatnlo
   nanoAOD:
     v15: /VBF-Hto2Mu_Par-M-125_TuneCP5Up_13p6TeV_amcatnlo-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM
 VBFHto2Mu_m125_tuneCP5Down_amcatnlo:
-  crossSection: VBFHto2Mu
+  crossSection: VBFHto2Mu_MH125
   generator: amcatnlo
   nanoAOD:
     v15: /VBF-Hto2Mu_Par-M-125_TuneCP5Down_13p6TeV_amcatnlo-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM
 VBFHto2Mu_M120_amcatnlo:
-  crossSection: VBFHto2Mu
+  crossSection: VBFHto2Mu_MH125
   generator: amcatnlo
   nanoAOD:
     v15: /VBF-Hto2Mu_Par-M-120_TuneCP5_13p6TeV_amcatnlo-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM
 VBFHto2Mu_m125_amcatnlo:
-  crossSection: VBFHto2Mu
+  crossSection: VBFHto2Mu_MH125
   generator: amcatnlo
   nanoAOD:
     v15: /VBF-Hto2Mu_Par-M-125_TuneCP5_13p6TeV_amcatnlo-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM
 VBFHto2Mu_M130_amcatnlo:
-  crossSection: VBFHto2Mu
+  crossSection: VBFHto2Mu_MH125
   generator: amcatnlo
   nanoAOD:
     v15: /VBF-Hto2Mu_Par-M-130_TuneCP5_13p6TeV_amcatnlo-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM
 
 ZH_Hto2Mu:
-  crossSection: ZH_Hto2Mu_ZtoAll
+  crossSection: ZH_Hto2Mu_ZtoAll_MH125
   generator: powheg
   nanoAOD:
     v15: /ZH-Hto2Mu_Par-M-125_TuneCP5_13p6TeV_powhegMINLO-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v3/NANOAODSIM
 WplusH_Hto2Mu:
-  crossSection: WplusH_Hto2Mu_WtoAll
+  crossSection: WplusH_Hto2Mu_WtoAll_MH125
   generator: powheg
   nanoAOD:
     v15: /WplusH-Hto2Mu_Par-M-125_TuneCP5_13p6TeV_powhegMINLO-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v3/NANOAODSIM
 WminusH_Hto2Mu:
-  crossSection: WminusH_Hto2Mu_WtoAll
+  crossSection: WminusH_Hto2Mu_WtoAll_MH125
   generator: powheg
   nanoAOD:
     v15: /WminusH-Hto2Mu_Par-M-125_TuneCP5_13p6TeV_powhegMINLO-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v3/NANOAODSIM
 TTH_Hto2Mu:
-  crossSection: TTH_Hto2Mu
+  crossSection: TTH_Hto2Mu_MH125
   generator: powheg
   nanoAOD:
     v15: /TTH-Hto2Mu_Par-M-125_TuneCP5_13p6TeV_powheg-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM

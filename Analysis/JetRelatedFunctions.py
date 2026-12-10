@@ -145,9 +145,9 @@ def JetCollectionDef(df, bTagAlgo, LooseWPValue, MediumWPValue):
     #### Jet PreSelection ####
     df = df.Define(
         "Jet_preSel",
-        f"""v_ops::pt(Jet_p4) > 20 && abs(v_ops::eta(Jet_p4))< 4.7 && (Jet_passJetIdTight) """,
+        f"""v_ops::pt(Jet_p4) > 25 && abs(v_ops::eta(Jet_p4)) < 4.7 && (Jet_passJetIdTight) """,
     )
-    # ed on “loose” selection: pT > 15 GeV and |η|<4.7 and passTightLepVetoId and (chEmEF + neEmEF) < 0.9)
+    # Jet veto map removes flagged jets while keeping the event (Round 2 sync).
     df = df.Define(
         "Jet_preSel_andDeadZoneVetoMap",
         "Jet_preSel && !Jet_vetoMap",
@@ -162,33 +162,39 @@ def JetCollectionDef(df, bTagAlgo, LooseWPValue, MediumWPValue):
     )
     df = df.Define(
         "Jet_IsOutsideOfHornVetoRegion",
-        "Jet_NoOverlapWithMuons && ( abs(v_ops::eta(Jet_p4)) < 2.5 || abs(v_ops::eta(Jet_p4)) > 3 || v_ops::pt(Jet_p4) > 50 ) ",
+        "Jet_NoOverlapWithMuons && ( abs(v_ops::eta(Jet_p4)) <= 2.5 || abs(v_ops::eta(Jet_p4)) >= 3.0 || v_ops::pt(Jet_p4) > 50 ) ",
     )
-    # exclude completely the jets in Horn region
-    df = df.Define(
-        f"SelectedJet_p4",
-        f"Jet_p4[Jet_IsOutsideOfHornVetoRegion]",
-    )
+    # Re-sort selected jets by descending corrected pT after JEC/JER.
     df = df.Define(
         f"SelectedJet_index",
-        f"Jet_idx[Jet_IsOutsideOfHornVetoRegion]",
+        """
+        auto idx = Jet_idx[Jet_IsOutsideOfHornVetoRegion];
+        std::sort(idx.begin(), idx.end(), [&](int a, int b) {
+            return Jet_p4[a].Pt() > Jet_p4[b].Pt();
+        });
+        return idx;
+        """,
+    )
+    df = df.Define(
+        f"SelectedJet_p4",
+        f"Take(Jet_p4, SelectedJet_index)",
     )
 
     df = df.Define(f"N_SelectedJets", "SelectedJet_index.size()")
 
-    #### Final state definitions: removing bTagged jets - pNet ####
+    #### Final state definitions: b-tag veto on selected jets with |eta| < 2.5 ####
 
     df = df.Define(
         "Jet_btag_Veto_loose",
-        f"Jet_btag{bTagAlgo} >= {LooseWPValue}  && abs(v_ops::eta(Jet_p4))< 2.5 ",
+        f"Jet_btag{bTagAlgo} >= {LooseWPValue}  && abs(v_ops::eta(Jet_p4)) < 2.5 ",
     )
     df = df.Define(
         "Jet_btag_Veto_medium",
-        f"Jet_btag{bTagAlgo} >= {MediumWPValue} && abs(v_ops::eta(Jet_p4))< 2.5 ",
+        f"Jet_btag{bTagAlgo} >= {MediumWPValue} && abs(v_ops::eta(Jet_p4)) < 2.5 ",
     )
     df = df.Define(
         "JetTagSel",
-        "Jet_p4[Jet_NoOverlapWithMuons && Jet_btag_Veto_medium].size() < 1  && Jet_p4[Jet_NoOverlapWithMuons && Jet_btag_Veto_loose].size() < 2 ",  # && No_Jets_in_dead_Zone",
+        "Jet_p4[Jet_IsOutsideOfHornVetoRegion && Jet_btag_Veto_medium].size() < 1 && Jet_p4[Jet_IsOutsideOfHornVetoRegion && Jet_btag_Veto_loose].size() < 2 ",
     )
     return df
 
@@ -213,7 +219,7 @@ def JetObservablesDef(df):
         df = df.Define("SelectedJet_pt", "v_ops::pt(SelectedJet_p4)")
     df = df.Define(
         f"SelectedJets_HT",
-        "float SelectedJet_HT; for(size_t jet_idx = 0; jet_idx < SelectedJet_pt.size() ; jet_idx++){SelectedJet_HT+=SelectedJet_pt[jet_idx];} return SelectedJet_HT;",
+        "float SelectedJet_HT = 0.f; for(size_t jet_idx = 0; jet_idx < SelectedJet_pt.size() ; jet_idx++){SelectedJet_HT+=SelectedJet_pt[jet_idx];} return SelectedJet_HT;",
     )
     # df.Display({"SelectedJets_HT"}).Print()
 
@@ -251,7 +257,9 @@ def VBFNetJetCollectionDef(df, max_jets=4):
 
 
 def VBFJetSelection(df):
-    df = df.Define("VBFJetCand", "FindVBFJets(Jet_p4,Jet_NoOverlapWithMuons)")
+    df = df.Define(
+        "VBFJetCand", "FindLeadingVBFJets(SelectedJet_p4, SelectedJet_index)"
+    )
     df = df.Define("HasVBF", "return static_cast<bool>(VBFJetCand.isVBF) ")
 
     df = df.Define(
