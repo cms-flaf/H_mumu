@@ -13,14 +13,20 @@ def LowerMassCut(df, p4_cols=["p4"], cut_value=50):
 
 
 def LeptonsSelection(df):
-    ### muon selection: pt > 15 GeV, abs(eta) < 2.4, medium ID, loose PF Iso ###
+    ### muon selection: corrected pT > 10 GeV, |eta| < 2.4, medium ID, FSR-corrected PF Iso < 0.25 ###
+    cols = set(df.GetColumnNames())
+    if "Muon_pfRelIso04_all_fsrCorr" in cols:
+        df = df.Define("Muon_newIso", "Muon_pfRelIso04_all_fsrCorr")
+    else:
+        df = df.Define("Muon_newIso", "Muon_pfRelIso04_all")
+
     df = df.Define(
         "Muon_acceptanceSel",
-        "v_ops::pt(Muon_p4) > 15 && abs(v_ops::eta(Muon_p4)) < 2.4",
+        "v_ops::pt(Muon_p4) > 10 && abs(v_ops::eta(Muon_p4)) < 2.4",
     )
     df = df.Define(
         "Muon_idIsoSel",
-        "Muon_mediumId && Muon_pfIsoId >= 2",
+        "Muon_mediumId && Muon_newIso < 0.25",
     )
     df = df.Define("Muon_selectedIdx", "Muon_idx[Muon_acceptanceSel && Muon_idIsoSel]")
     df = df.Filter("Muon_selectedIdx.size()==2", "n_muons=2")
@@ -34,14 +40,22 @@ def LeptonsSelection(df):
     )
     df = df.Define("mu1_idx", "Muon_selectedIdxSorted[0]")
     df = df.Define("mu2_idx", "Muon_selectedIdxSorted[1]")
-    # df = df.Filter("Muon_charge[mu1_idx]*Muon_charge[mu2_idx]<0", "OS muons")
 
-    ### electron veto ###
+    ### additional-muon veto (Round 2 sync): pT > 10, |eta| < 2.4, global||tracker, mediumId, miniIso < 0.4 ###
+    df = df.Define(
+        "Muon_extraVetoSel",
+        "(Muon_idx != mu1_idx) && (Muon_idx != mu2_idx) && v_ops::pt(Muon_p4) > 10 && abs(v_ops::eta(Muon_p4)) < 2.4 && (Muon_isGlobal || Muon_isTracker) && Muon_mediumId && Muon_miniPFRelIso_all < 0.4",
+    )
+    df = df.Define(
+        "n_extraMuons", "static_cast<int>(Muon_idx[Muon_extraVetoSel].size())"
+    )
+    df = df.Define("no_extra_muons", "n_extraMuons == 0")
+
+    ### additional-electron veto (Round 2 sync): pT > 10 (eleES), |eta| < 2.5, outside ECAL crack, WP80, miniIso < 0.4 ###
     df = df.Define(
         "Electron_B0_veto",
-        "v_ops::pt(Electron_p4) > 20 && abs(v_ops::eta(Electron_p4)) < 2.5  && Electron_mvaIso_WP90",
+        "v_ops::pt(Electron_p4) > 10 && abs(v_ops::eta(Electron_p4)) < 2.5 && !(abs(Electron_superclusterEta) > 1.4442 && abs(Electron_superclusterEta) < 1.566) && Electron_mvaIso_WP80 && Electron_miniPFRelIso_all < 0.4",
     )
-    # && abs(Electron_dz) < 0.2 && abs(Electron_dxy) < 0.024 --> to add?
     df = df.Filter("Electron_idx[Electron_B0_veto].size() == 0", "No extra electrons")
     return df
 

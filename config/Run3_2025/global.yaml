@@ -8,7 +8,14 @@ ignore_missing_nanoAOD_files:
   signals: True
   backgrounds: True
 bTagAlgo: UParTAK4
+muonID_WP_for_triggerSF: [ Medium, Tight ]
+use_piecewise_muon_sf: true
+category_definition:
+  <<: *category_definition_default
+  muon_pt_lt30_sel: "((mu1_{mu_pt_for_selection} >= 30 || (mu1_tightId && mu1_newIso < 0.15)) && (mu2_{mu_pt_for_selection} >= 30 || (mu2_tightId && mu2_newIso < 0.15)))"
+# Everything not listed here comes from the top-level corrections block.
 corrections:
+  <<: *corrections_default
   btag:
     stages: [ AnaTuple, AnalysisCache, HistTuple ]
     modes:
@@ -18,36 +25,3 @@ corrections:
     tagger: UParTAK4
     jetCollection: Jet
     wantShape: False
-  mu:
-    stage: AnaTuple
-    columns:
-      pfRelIso04_all: pfRelIso04_all
-      tightId: tightId
-      tkRelIso: tkRelIso
-      highPtId: highPtId
-      mediumId: mediumId
-      looseId: looseId
-      p4: p4_bsConstrainedPt # p4_pt_nano
-    lowPt: False
-    midPt: True
-    hiPt: False
-  trigger:
-    stage: AnaTuple
-    mode: SF
-    extraFormat:
-      pt: "bsConstrainedPt"
-  muScaRe:
-    stage: AnaTuple
-    mu_pt_for_ScaReApplication: "bsConstrainedPt"
-    apply_scare: true
-    apply_fsr_recovery: true
-  lumi: { stage: AnaTuple }
-  xs: { stage: AnaTuple }
-  gen: { stage: AnaTuple }
-  pu:
-    stages: [ AnaTuple, AnaTupleMerge ]
-  base: { stage: AnaTupleMerge }
-  JEC: { stage: AnaTuple }
-  JER:
-    stage: AnaTuple
-    apply_jet_horns_fix: true
