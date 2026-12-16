@@ -22,8 +22,39 @@ interpretation is done with separate tooling outside this repository.
 ## Categories
 
 H→μμ is split into production-mode categories (e.g. VBF- and ggH-enriched selections). Category and
-channel selection is driven by `config/global.yaml`; adjust it there or via your
+channel selection is driven by `config/global.yaml` (with era overrides in
+`config/<era>/global.yaml`); adjust it there or via your
 [`user_custom.yaml`](https://cms-flaf.github.io/FLAF/configuration/user-custom/).
+
+## Run 3 baseline and corrections
+
+The default Run 3 selection in `AnaProd/baseline.py`, `AnaProd/anaTupleDef.py`,
+`Analysis/JetRelatedFunctions.py`, `Analysis/histTupleDef.py`, and `config/global.yaml` follows
+the H→μμ Run 3 synchronization baseline:
+
+- **Muon momentum & FSR recovery (`corrections.muScaRe`)**: hybrid beamspot-constrained/NanoAOD
+  ScaRe (`mu_pt_for_ScaReApplication: hybrid`, using `bsConstrainedPt` when
+  `0 <= bsConstrainedChi2 < 30`, otherwise NanoAOD `pt`) followed by FSR photon recovery
+  (`fsr_min_pt: 2.0`, `fsr_max_dR: 0.4`, `fsr_max_relIso03: 1.8`). FSR-corrected relative isolation
+  is stored as `mu{1,2}_newIso` with pre-FSR ScaRe `pT` in the denominator (`mu{1,2}_pt_preFSR`).
+- **Lepton selection & vetoes**: two muons with `pT > 10 GeV`, `|eta| < 2.4`, `mediumId`, and
+  `newIso < 0.25`; analysis baseline adds OS charge, `pT > 26 / 20 GeV`, trigger matching
+  (`dRMatching: 0.1` in `config/<era>/triggers.yaml`), and `no_extra_muons`
+  (`pT > 10`, `|eta| < 2.4`, `isGlobal || isTracker`, `mediumId`, `miniPFRelIso_all < 0.4`).
+  Events with a veto electron (`eleES` `pT > 10`, `|eta| < 2.5` outside the ECAL crack
+  `1.4442 < |superclusterEta| < 1.566`, `mvaIso_WP80`, `miniPFRelIso_all < 0.4`) are rejected.
+- **2024–2026 low-`pT` working point and piecewise SFs**: `config/Run3_{2024,2025,2026}/global.yaml`
+  enforce `tightId && newIso < 0.15` for muons with `pT < 30 GeV` (`muon_pt_lt30_sel`), set
+  `use_piecewise_muon_sf: true` (Tight ID / Tight Iso for `pT < 30 GeV`, Medium ID / Loose Iso for
+  `pT >= 30 GeV`), and evaluate `muonID_WP_for_triggerSF: [Medium, Tight]` for piecewise single-muon
+  trigger SFs.
+- **Jets & VBF**: `AnaTuple` stores JEC+JER-corrected `Jet_pt` / `Jet_mass` (keeping raw NanoAOD
+  values in `Jet_pt_nano` / `Jet_mass_nano`). `SelectedJet` requires `pT > 25 GeV`, `|eta| < 4.7`,
+  `Jet_passJetIdTight`, `!Jet_vetoMap`, strict horn veto (`|eta| <= 2.5 || |eta| >= 3.0 || pT > 50`),
+  and `dR(jet, mu) > 0.4`, re-sorted by descending corrected `pT`. `HasVBF` tests the two leading
+  selected jets (`j1_pt > 35`, `j2_pt > 25`, `m_jj > 400 GeV`, `|delta_eta_jj| > 2.5`).
+- **Signal cross-sections**: Higgs datasets in `config/<era>/datasets.yaml` reference the explicit
+  `_MH125` (YR5) entries in `FLAF/config/crossSections13p6TeV.yaml`.
 
 ## Running all eras
 

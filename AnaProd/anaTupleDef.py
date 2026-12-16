@@ -29,6 +29,7 @@ def addAllVariables(
 ):
     #### baseline cuts (lepton selection + Jet Veto Map definition / application)
     dfw.Apply(AnaBaseline.LeptonsSelection)
+    dfw.colToSave.extend(["n_extraMuons", "no_extra_muons"])
     dfw.Apply(corrections.jet.getEnergyResolution)
     dfw.Apply(corrections.btag.getWPid, "Jet")
     dfw.Apply(corrections.JetVetoMap.GetJetVetoMap)
@@ -88,6 +89,25 @@ def addAllVariables(
             var_type="float",
             default="-100000.f",
         )
+        LegVar(
+            "newIso",
+            f"Muon_newIso.at(mu{leg_idx+1}_idx)",
+            var_cond=f"mu{leg_idx+1}_idx>=0",
+            var_type="float",
+            default="-1000.f",
+        )
+        pre_fsr_col = (
+            "Muon_p4_preFSR"
+            if "Muon_p4_preFSR" in dfw.df.GetColumnNames()
+            else "Muon_p4"
+        )
+        LegVar(
+            "pt_preFSR",
+            f"{pre_fsr_col}.at(mu{leg_idx+1}_idx).Pt()",
+            var_cond=f"mu{leg_idx+1}_idx>=0",
+            var_type="float",
+            default="-1000.f",
+        )
         if not isData:
             LegVar(
                 "gen_kind",
@@ -135,14 +155,16 @@ def addAllVariables(
     )
 
     ##### Jets observables ###
+    # Save uncorrected NanoAOD jet kinematics separately, and overwrite Jet_pt / Jet_mass
+    # with the JEC+JER-corrected values from Jet_p4.
+    dfw.DefineAndAppend("Jet_pt_nano", "v_ops::pt(Jet_p4_nano)")
+    dfw.DefineAndAppend("Jet_mass_nano", "v_ops::mass(Jet_p4_nano)")
+    dfw.Redefine("Jet_pt", "v_ops::pt(Jet_p4)")
+    dfw.Redefine("Jet_mass", "v_ops::mass(Jet_p4)")
     JetObservables = GetObservablesCols(
         "Jet", isData, global_params["nano_version"]
     ) + ["Jet_idx"]
     dfw.colToSave.extend(list(set(JetObservables)))
-    for jvar in ["pt"]:
-        jet_obs_name = f"v_ops::{var}(Jet_p4_nano)"
-        if f"{jet_obs_name}" in dfw.df.GetColumnNames():
-            dfw.DefineAndAppend(f"Jet_{jvar}_nano", jet_obs_name)
 
     #### LHE weights (special case) ####
     LHE_weights_special = GetObservablesCols(

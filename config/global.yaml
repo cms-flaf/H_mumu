@@ -60,6 +60,18 @@ signal_types:
 storeFatJets: False
 met_type: "PuppiMET"
 
+anaTuple_shift_invariant_columns:
+  - "^(run|luminosityBlock|event|bunchCrossing|orbitNumber)$"
+  - "^(period|isData)$"
+  - "^weight_(gen|lumi|xs|xs_ds)$"
+  - "^weight_(pu|ps|pdf|qcd_scale)_"
+  - "^Pileup_"
+  - "^LHE_"
+  - "^LHEPart_"
+  - "^BeamSpot_"
+  - "^PV_"
+  - "^SoftActivityJet"
+
 treeName: "Events"
 nEventsPerFile:
   data: 1000000
@@ -141,25 +153,27 @@ categories:
 #   bsConstrainedPt: BSC pT without scale and resol;
 #   pt_roccor: pT with RoccoR corrections applied, can be either nano or BSC according on which pT has been used for Rocccor application; not yet implemented
 extraFormat_for_triggerMatchingAndSF:
-  pt: "bsConstrainedPt"
-muon_pt_for_presel: "bsConstrainedPt"
+  pt: "pt"
+muon_pt_for_presel: "pt"
 mu_pt_for_triggerMatchingAndSF: "pt"
 mu_pt_for_selection: "pt"
 
 mu_pt_for_definitions: "" # here options are different: corr, nano, bsConstrainedPt, roccor
-muonID_WP_for_triggerSF: "Medium" # only medium or tight for trigger SF, both iso and ID
+muonID_WP_for_triggerSF: "Medium" # string or list (e.g. [Medium, Tight]) for trigger SF
+use_piecewise_muon_sf: false
 muIDWP: "Medium"
 muIsoWP: "Loose"
 WP_to_use: "ML"
 
-category_definition:
+category_definition: &category_definition_default
   no_cuts: "true"
-  baseline_WPIso_MM: "mu1_pfRelIso04_all < 0.2 &&  mu2_pfRelIso04_all< 0.2 && mu1_mediumId && mu2_mediumId"
-  baseline_WPIso_ML: "mu1_pfRelIso04_all < 0.25 &&  mu2_pfRelIso04_all< 0.25 && mu1_mediumId && mu2_mediumId"
-  mu_pt_sel: "mu1_{mu_pt_for_selection} > 20 && mu2_{mu_pt_for_selection} > 20" # for sync purposes
-  OS_sel: "baseline_WPIso_{WP_to_use} && OS" # official
+  baseline_WPIso_MM: "mu1_newIso < 0.2 && mu2_newIso < 0.2 && mu1_mediumId && mu2_mediumId"
+  baseline_WPIso_ML: "mu1_newIso < 0.25 && mu2_newIso < 0.25 && mu1_mediumId && mu2_mediumId"
+  mu_pt_sel: "mu1_{mu_pt_for_selection} > {MuPtTh} && mu2_{mu_pt_for_selection} > 20"
+  muon_pt_lt30_sel: "true"
+  OS_sel: "baseline_WPIso_{WP_to_use} && OS && no_extra_muons" # official
   trigger_sel: "( HLT_singleMu && ( ( mu1_{mu_pt_for_selection} > {MuPtTh} && mu1_HasMatching_singleMu) || (mu2_{mu_pt_for_selection} > {MuPtTh} && mu2_HasMatching_singleMu) ) ) " # official
-  baseline_muon: "OS_sel && trigger_sel" # &&  abs(mu1_dz) < 1. && abs(mu1_dxy) < 0.5 && abs(mu2_dz) < 1. && abs(mu2_dxy) < 0.5"
+  baseline_muon: "OS_sel && mu_pt_sel && muon_pt_lt30_sel && trigger_sel" # &&  abs(mu1_dz) < 1. && abs(mu1_dxy) < 0.5 && abs(mu2_dz) < 1. && abs(mu2_dxy) < 0.5"
   baseline_muonJet: "baseline_muon && JetTagSel"
   VBF_def: "baseline_muonJet && HasVBF"
   VBF_JetVeto: "VBF_def && j1_pt >= 35 && j2_pt >= 25 "
@@ -172,26 +186,25 @@ category_definition:
   #### 2 jets
   baseline_muonJet_2J: "baseline_muonJet && N_SelectedJets == 2"
   VBF_def_2J: "baseline_muonJet_2J && HasVBF"
-  VBF_JetVeto_2J: "VBF_def && j1_pt >= 35 && j2_pt >= 25 "
+  VBF_JetVeto_2J: "VBF_def_2J && j1_pt >= 35 && j2_pt >= 25 "
   ggH_2J: "baseline_muonJet_2J && !(VBF_JetVeto_2J)"
   #### ≥2 jets
   baseline_muonJet_MoreThan2J: "baseline_muonJet && N_SelectedJets >= 2"
   VBF_def_MoreThan2J: "baseline_muonJet_MoreThan2J && HasVBF"
-  VBF_JetVeto_MoreThan2J: "VBF_def && j1_pt >= 35 && j2_pt >= 25 "
+  VBF_JetVeto_MoreThan2J: "VBF_def_MoreThan2J && j1_pt >= 35 && j2_pt >= 25 "
   ggH_MoreThan2J: "baseline_muonJet_MoreThan2J && !(VBF_JetVeto_MoreThan2J)"
-  baseline_MuonPOG: "OS_sel && trigger_sel && mu1_pfRelIso04_all < 0.15 && mu2_pfRelIso04_all< 0.15 && mu1_tightId && mu2_tightId && mu1_{mu_pt_for_selection} > {MuPtTh} && mu2_{mu_pt_for_selection}>{MuPtTh}"
+  baseline_MuonPOG: "OS_sel && trigger_sel && mu1_newIso < 0.15 && mu2_newIso < 0.15 && mu1_tightId && mu2_tightId && mu1_{mu_pt_for_selection} > {MuPtTh} && mu2_{mu_pt_for_selection}>{MuPtTh}"
 
-# DIFFERENCES WITH RUN2:
-#   #  the baseline selection requires OS -- > Opposite Sign of muons charge (as in Run2, obv), and either the first or the second muon matching the online object and passing the pT threshold driven by the trigger (which is always 26 GeV in Run3 up to now) -- See AN/2019_185 lines 123 - 130
-# - muon baseline pT cut (before requiring eventual matching to the trigger object) 20 --> 10 GeV
-# - FSR photon recovery for muons NOT YET INCLUDED
-# - b-jet tagging: In Run2, the DeepCSV Algorithm was used (see AN/2019_185 lines 106 - 112 ). In Run3 the ParticleNet is recommended in place of DeepCSV/DeepJet
-# - Jet PUID is no longer used in Run3 (see AnaProd/baseline.py)
-# - in Run2 there was not this JetVetoMap for or at least it's not described in the AN.
-# - no jet veto for jet horn spikes in Run 2
-# - VBF Jets selection compared to Run2. It is the same selection, but since there could be MORE than one jet pair, the one with highest invariant mass is excluded, keeping the DeltaEta threshold fixed to 2.5
+# Run 3 baseline choices (aligned with H->mumu cross-group Run 3 sync):
+# - Opposite-sign dimuon with hybrid BSC/Nano ScaRe + FSR recovery, pT > 26/20 GeV, |eta| < 2.4,
+#   mediumId + FSR-corrected PF Iso < 0.25 (Tight ID + Iso < 0.15 for pT < 30 GeV in 2024+).
+# - Extra-muon and electron vetoes (miniPFRelIso_all < 0.4; ECAL gap excluded for electrons).
+# - Single-muon trigger matching with dR < 0.1; piecewise < 30 GeV Tight / >= 30 GeV Medium+Loose SFs.
+# - Jets: JEC+JER corrected pT > 25 GeV, strict (2.5, 3.0) horn veto for pT <= 50 GeV,
+#   JetVetoMap per-jet exclusion, UParTAK4 (2024+) / ParticleNet (2022-2023) b-jet veto,
+#   and leading-pair VBF selection (j1 pT > 35, j2 pT > 25, m_jj > 400, |deta_jj| > 2.5).
 
-corrections:
+corrections: &corrections_default
   btag:
     stages: [ AnaTuple, AnalysisCache, HistTuple ]
     modes:
@@ -203,26 +216,31 @@ corrections:
   mu:
     stage: AnaTuple
     columns:
-      pfRelIso04_all: pfRelIso04_all
+      pfRelIso04_all: newIso
       tightId: tightId
       tkRelIso: tkRelIso
       highPtId: highPtId
       mediumId: mediumId
       looseId: looseId
-      p4: p4_bsConstrainedPt # p4_pt_nano
+      p4: p4
     lowPt: False
     midPt: True
     hiPt: False
   trigger:
-    stages: AnaTuple
+    stage: AnaTuple
     mode: SF
     extraFormat:
-      pt: "bsConstrainedPt"
+      pt: "pt"
   muScaRe:
     stage: AnaTuple
-    mu_pt_for_ScaReApplication: "bsConstrainedPt"
+    mu_pt_for_ScaReApplication: "hybrid"
     apply_scare: true
     apply_fsr_recovery: true
+    fsr_min_pt: 2.0
+    fsr_max_dR: 0.4
+    fsr_max_relIso03: 1.8
+    bsConstrainedChi2_max: 30.0
+  eleES: { stage: AnaTuple }
   lumi: { stage: AnaTuple }
   xs: { stage: AnaTuple }
   gen: { stage: AnaTuple }

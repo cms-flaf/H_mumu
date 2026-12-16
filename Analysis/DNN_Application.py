@@ -50,15 +50,16 @@ class DNNProducer:
             DeclareHeader(os.environ["ANALYSIS_PATH"] + "/" + header)
 
     def _load_global_config(self):
-        filepath = os.path.join(os.environ["ANALYSIS_PATH"], "config", "global.yaml")
-        with open(filepath, "r") as f:
-            global_config = yaml.safe_load(f)
-        era_based_config_filepath = os.path.join(
-            os.environ["ANALYSIS_PATH"], "config", self.era, "global.yaml"
-        )
-        with open(era_based_config_filepath, "r") as f:
-            global_config.update(yaml.safe_load(f))
-        return global_config
+        yaml_str = ""
+        for filepath in (
+            os.path.join(os.environ["ANALYSIS_PATH"], "config", "global.yaml"),
+            os.path.join(
+                os.environ["ANALYSIS_PATH"], "config", self.era, "global.yaml"
+            ),
+        ):
+            with open(filepath, "r") as f:
+                yaml_str += f.read() + "\n"
+        return yaml.safe_load(yaml_str)
 
     def _load_models(self):
         """

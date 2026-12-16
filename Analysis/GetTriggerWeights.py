@@ -40,22 +40,24 @@ ROOT.gInterpreter.Declare("""
         return 0.;
     }
     float getCorrectSingleLepWeight(const float& lep1_pt, const float& lep1_eta, const bool& lep1_matching, const float& lep1_weight,const float& lep2_pt, const float& lep2_eta, const bool& lep2_matching, const float& lep2_weight){
+        if(lep1_matching && !lep2_matching){
+            return lep1_weight;
+        }
+        if(!lep1_matching && lep2_matching){
+            return lep2_weight;
+        }
+        if(!lep1_matching && !lep2_matching){
+            return 1.f;
+        }
         if(lep1_pt > lep2_pt){
-            return lep1_matching? lep1_weight : 1.f;
+            return lep1_weight;
         }
         else if(lep1_pt == lep2_pt){
-            if(abs(lep1_eta) < abs(lep2_eta)){
-                return lep1_matching? lep1_weight : 1.f;
-            }
-            else if(abs(lep1_eta) > abs(lep2_eta)){
-                return lep2_matching? lep2_weight : 1.f;
-            }
+            return abs(lep1_eta) <= abs(lep2_eta) ? lep1_weight : lep2_weight;
         }
         else{
-            return lep2_matching? lep2_weight : 1.f;
+            return lep2_weight;
         }
-    throw std::invalid_argument("ERROR: no suitable single lepton candidate");
-
     }
     """)
 
@@ -80,26 +82,38 @@ def get_scale_factor_error(eff_data, eff_mc, err_data, err_mc):
     return SF_error
 
 
+def _per_muon_trg_weight_expr(df_cols, leg, pt_to_use, suffix):
+    med_col = f"weight_{leg}_TrgSF_singleMu_Medium_{suffix}"
+    tight_col = f"weight_{leg}_TrgSF_singleMu_Tight_{suffix}"
+    if med_col in df_cols and tight_col in df_cols:
+        return f"({leg}_{pt_to_use} < 30.f ? {tight_col} : {med_col})"
+    return f"weight_{leg}_TrgSF_singleMu_{suffix}"
+
+
 def defineTriggerWeights(dfBuilder, pt_to_use):  # needs application region def
-    print(f"using pt = {pt_to_use} for trigger SFs")
-    if f"weight_TrgSF_singleMu_IsoMu24Central" in dfBuilder.df.GetColumnNames():
-        print(
-            "Warning, weight_TrgSF_singleMu_IsoMu24Central already in col names, passing"
-        )
-    else:
-        dfBuilder.df = dfBuilder.df.Define(
-            f"weight_TrgSF_singleMu_IsoMu24Central",
-            f"if (HLT_singleMu && muMu) {{return getCorrectSingleLepWeight(mu1_{pt_to_use}, mu1_eta, mu1_HasMatching_singleMu, weight_mu1_TrgSF_singleMu_Central,mu2_{pt_to_use}, mu2_eta, mu2_HasMatching_singleMu, weight_mu2_TrgSF_singleMu_Central) ;}}return 1.f;",
-        )
+    cols = set(dfBuilder.df.GetColumnNames())
+    if f"weight_TrgSF_singleMu_IsoMu24Central" in cols:
+        return
+    w1 = _per_muon_trg_weight_expr(cols, "mu1", pt_to_use, "Central")
+    w2 = _per_muon_trg_weight_expr(cols, "mu2", pt_to_use, "Central")
+    dfBuilder.df = dfBuilder.df.Define(
+        f"weight_TrgSF_singleMu_IsoMu24Central",
+        f"if (HLT_singleMu && muMu) {{return getCorrectSingleLepWeight(mu1_{pt_to_use}, mu1_eta, mu1_HasMatching_singleMu, {w1}, mu2_{pt_to_use}, mu2_eta, mu2_HasMatching_singleMu, {w2});}} return 1.f;",
+    )
 
 
 def defineTriggerWeightsErrors(dfBuilder, pt_to_use):
+    cols = set(dfBuilder.df.GetColumnNames())
+    trg_name = "singleMu_IsoMu24"
     for scale in ["Up", "Down"]:
-        # weight_mu2_TrgSF_singleMu_IsoMu24
-        trg_name = "singleMu_IsoMu24"  # "singleMu_IsoMu24"
+        out_col = f"weight_TrgSF_{trg_name}{scale}_rel"
+        if out_col in cols:
+            continue
+        w1 = _per_muon_trg_weight_expr(cols, "mu1", pt_to_use, f"IsoMu24{scale}_rel")
+        w2 = _per_muon_trg_weight_expr(cols, "mu2", pt_to_use, f"IsoMu24{scale}_rel")
         dfBuilder.df = dfBuilder.df.Define(
-            f"weight_TrgSF_{trg_name}{scale}_rel",
-            f"""if (HLT_singleMu && muMu) {{return getCorrectSingleLepWeight(mu1_{pt_to_use}, mu1_eta, mu1_HasMatching_singleMu, weight_mu1_TrgSF_{trg_name}{scale}_rel,mu2_{pt_to_use}, mu2_eta, mu2_HasMatching_singleMu, weight_mu2_TrgSF_{trg_name}{scale}_rel) ;}} return 1.f;""",
+            out_col,
+            f"if (HLT_singleMu && muMu) {{return getCorrectSingleLepWeight(mu1_{pt_to_use}, mu1_eta, mu1_HasMatching_singleMu, {w1}, mu2_{pt_to_use}, mu2_eta, mu2_HasMatching_singleMu, {w2});}} return 1.f;",
         )
 
 
